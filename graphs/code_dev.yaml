@@ -1,0 +1,165 @@
+# Code Development Graph Template
+# Graph-First AI Agent orchestration framework
+
+id: code_dev
+name: Code Development Graph
+description: |
+  Graph for code development tasks including analysis, implementation, and review.
+  Supports conditional routing based on task complexity.
+
+version: "1.0"
+entry_node: analyze
+
+nodes:
+  - id: analyze
+    name: Analyze Requirements
+    type: atomic
+    executor: direct
+    description: Analyze the code task requirements
+    prompt: |
+      Analyze the following code development task:
+      {input}
+      
+      Break down the requirements into:
+      1. Core functionality needed
+      2. Edge cases to handle
+      3. API/interface requirements
+      4. Testing needs
+    input_mapping: {}
+    output_mapping:
+      result: analysis_result
+
+  - id: design
+    name: Design Solution
+    type: atomic
+    executor: direct
+    description: Design the solution architecture
+    prompt: |
+      Based on the analysis:
+      {analysis_result}
+      
+      Design a solution that:
+      1. Follows best practices
+      2. Is maintainable and testable
+      3. Handles edge cases
+    input_mapping:
+      analysis_result: context
+    output_mapping:
+      result: design_result
+
+  - id: implement
+    name: Implement Code
+    type: atomic
+    executor: direct
+    description: Implement the code based on design
+    prompt: |
+      Implement the code based on this design:
+      {design_result}
+    input_mapping:
+      design_result: context
+    output_mapping:
+      result: implementation_result
+
+  - id: test
+    name: Write Tests
+    type: atomic
+    executor: direct
+    description: Write unit tests for the implementation
+    prompt: |
+      Write comprehensive tests for:
+      {implementation_result}
+    input_mapping:
+      implementation_result: context
+    output_mapping:
+      result: test_result
+
+  - id: review
+    name: Code Review
+    type: atomic
+    executor: direct
+    description: Review code quality
+    prompt: |
+      Review the implementation and tests:
+      Implementation: {implementation_result}
+      Tests: {test_result}
+      
+      Check for:
+      - Code quality and style
+      - Test coverage
+      - Potential bugs
+      - Performance issues
+    input_mapping:
+      implementation_result: implementation
+      test_result: tests
+    output_mapping:
+      result: review_result
+
+  - id: fix
+    name: Fix Issues
+    type: atomic
+    executor: direct
+    description: Fix issues found in review
+    prompt: |
+      Fix the issues found in review:
+      {review_result}
+    input_mapping:
+      review_result: context
+    output_mapping:
+      result: fix_result
+
+edges:
+  - id: e1
+    source: analyze
+    target: design
+
+  - id: e2
+    source: design
+    target: implement
+
+  - id: e3
+    source: implement
+    target: test
+
+  - id: e4
+    source: test
+    target: review
+
+  - id: e5
+    source: review
+    target: fix
+    condition:
+      field: review_result
+      operator: in
+      value:
+        - needs_fixes
+        - major_issues
+        - critical_bugs
+      target: fix
+
+  - id: e6
+    source: review
+    target: complete
+    condition:
+      field: review_result
+      operator: in
+      value:
+        - approved
+        - minimal_issues
+      target: complete
+
+  - id: e7
+    source: fix
+    target: review
+
+  - id: e8
+    source: complete
+    target: END
+
+metadata:
+  category: development
+  complexity: medium
+  estimated_time: "30-60 minutes"
+  tags:
+    - code
+    - development
+    - review

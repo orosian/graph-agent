@@ -1,0 +1,184 @@
+# Research Graph Template
+# Graph-First AI Agent orchestration framework
+
+id: research
+name: Research Graph
+description: |
+  Graph for research tasks including information gathering, analysis, and synthesis.
+  Supports multiple research paths based on topic type.
+
+version: "1.0"
+entry_node: search
+
+nodes:
+  - id: search
+    name: Search Information
+    type: atomic
+    executor: direct
+    description: Search for relevant information
+    prompt: |
+      Search for information about:
+      {input}
+      
+      Use multiple sources and search strategies to gather comprehensive information.
+    input_mapping: {}
+    output_mapping:
+      result: search_results
+
+  - id: filter
+    name: Filter Results
+    type: atomic
+    executor: direct
+    description: Filter and prioritize search results
+    prompt: |
+      Filter the search results:
+      {search_results}
+      
+      Prioritize:
+      1. Relevance to the topic
+      2. Source credibility
+      3. Recency of information
+    input_mapping:
+      search_results: context
+    output_mapping:
+      result: filtered_results
+
+  - id: analyze
+    name: Analyze Information
+    type: atomic
+    executor: direct
+    description: Deep analysis of filtered results
+    prompt: |
+      Perform deep analysis of:
+      {filtered_results}
+      
+      Identify:
+      1. Key themes and patterns
+      2. Conflicting information
+      3. Gaps in knowledge
+      4. Actionable insights
+    input_mapping:
+      filtered_results: context
+    output_mapping:
+      result: analysis_result
+
+  - id: compare
+    name: Compare Perspectives
+    type: atomic
+    executor: direct
+    description: Compare different perspectives on the topic
+    prompt: |
+      Compare different perspectives from:
+      {analysis_result}
+    input_mapping:
+      analysis_result: context
+    output_mapping:
+      result: comparison_result
+
+  - id: synthesize
+    name: Synthesize Report
+    type: atomic
+    executor: direct
+    description: Create synthesized report
+    prompt: |
+      Create a comprehensive report synthesizing:
+      {comparison_result}
+      
+      Include:
+      1. Executive summary
+      2. Key findings
+      3. Analysis and insights
+      4. Recommendations
+      5. References
+    input_mapping:
+      comparison_result: context
+    output_mapping:
+      result: final_report
+
+  - id: validate
+    name: Validate Conclusions
+    type: atomic
+    executor: direct
+    description: Validate research conclusions
+    prompt: |
+      Validate the conclusions in:
+      {final_report}
+      
+      Check:
+      1. Logical consistency
+      2. Evidence support
+      3. Alternative interpretations
+    input_mapping:
+      final_report: context
+    output_mapping:
+      result: validation_result
+
+  - id: expand
+    name: Expand Research
+    type: dynamic
+    description: Expand research on identified gaps
+    prompt: |
+      The following gaps were identified:
+      {validation_result}
+      
+      Expand research to address these gaps.
+    input_mapping:
+      validation_result: context
+    output_mapping:
+      result: expanded_results
+
+edges:
+  - id: e1
+    source: search
+    target: filter
+
+  - id: e2
+    source: filter
+    target: analyze
+
+  - id: e3
+    source: analyze
+    target: compare
+
+  - id: e4
+    source: compare
+    target: synthesize
+
+  - id: e5
+    source: synthesize
+    target: validate
+
+  - id: e6
+    source: validate
+    target: expand
+    condition:
+      field: validation_result
+      operator: eq
+      value: needs_expansion
+      target: expand
+
+  - id: e7
+    source: validate
+    target: complete
+    condition:
+      field: validation_result
+      operator: eq
+      value: validated
+      target: complete
+
+  - id: e8
+    source: expand
+    target: synthesize
+
+  - id: e9
+    source: complete
+    target: END
+
+metadata:
+  category: research
+  complexity: medium-high
+  estimated_time: "45-90 minutes"
+  tags:
+    - research
+    - analysis
+    - synthesis
