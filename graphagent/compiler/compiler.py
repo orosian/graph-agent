@@ -394,3 +394,67 @@ class GraphCompiler:
             return cond.target if result else edge.target
 
         return condition
+
+    async def compile_from_prompt(
+        self,
+        prompt: str,
+        context: dict[str, Any] | None = None,
+        draft: bool = False,
+    ) -> Graph:
+        """Generate a Graph from natural language prompt.
+
+        This is a simple template-based generator. For production,
+        this should use an LLM to generate the graph structure.
+
+        Args:
+            prompt: Natural language description of the task.
+            context: Additional context for graph generation.
+            draft: If True, generate a draft graph for review.
+
+        Returns:
+            Generated Graph instance.
+        """
+        import uuid
+
+        from graphagent.core.models import AtomicNode, Edge, Graph
+
+        context = context or {}
+
+        # Simple template-based graph generation
+        graph_id = str(uuid.uuid4())
+        node_id = f"task_{graph_id[:8]}"
+
+        # Create execution node
+        node = AtomicNode(
+            id=node_id,
+            name="Task Execution",
+            prompt=prompt,
+            metadata={"draft": draft, "source": "prompt"},
+        )
+
+        # Create end node
+        end_id = f"end_{graph_id[:8]}"
+        end_node = AtomicNode(
+            id=end_id,
+            name="End",
+            prompt="Mark task as completed",
+        )
+
+        # Create graph
+        graph = Graph(
+            id=graph_id,
+            name=f"Generated: {prompt[:30]}...",
+            description=f"Auto-generated from prompt: {prompt}",
+            nodes=[node, end_node],
+            edges=[
+                Edge(
+                    id=f"flow_{node_id}_{end_id}",
+                    source=node_id,
+                    target=end_id,
+                )
+            ],
+            entry_node=node_id,
+            metadata={"draft": draft, "source": "prompt"},
+        )
+
+        return graph

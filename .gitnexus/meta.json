@@ -1,0 +1,13 @@
+{
+  "repoPath": "/root/projects/graphagent",
+  "lastCommit": "02befcb9ecd0a729a1a78234bb67270c9547d2ad",
+  "indexedAt": "2026-05-05T01:31:23.945Z",
+  "stats": {
+    "files": 36,
+    "nodes": 824,
+    "edges": 1693,
+    "communities": 32,
+    "processes": 39,
+    "embeddings": 0
+  }
+}

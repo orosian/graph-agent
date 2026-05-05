@@ -10,6 +10,8 @@ from pydantic import BaseModel
 from graphagent.core.exceptions import GraphNotFoundError, GraphValidationError
 from graphagent.core.models import Graph
 from graphagent.executor.context import ExecutionContext
+from graphagent.interaction.manager import InteractionManager
+from graphagent.interaction.models import InteractionResponse
 from graphagent.registry.store import GraphRegistry
 
 # Create router
@@ -18,6 +20,23 @@ router = APIRouter(prefix="/api/v1", tags=["graphs", "execution"])
 # Global registry instance (will be set via dependency)
 _registry: GraphRegistry | None = None
 _executor: Any = None  # Will be set via dependency
+_interaction_manager: InteractionManager | None = None  # Will be set via dependency
+
+
+def set_interaction_manager(manager: InteractionManager) -> None:
+    """Set the global interaction manager instance."""
+    global _interaction_manager
+    _interaction_manager = manager
+
+
+def get_interaction_manager() -> InteractionManager:
+    """Get the global interaction manager instance."""
+    if _interaction_manager is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Interaction manager not initialized",
+        )
+    return _interaction_manager
 
 
 def set_registry(registry: GraphRegistry) -> None:
@@ -271,3 +290,49 @@ async def terminate_execution(execution_id: str) -> dict[str, Any]:
         )
 
     return {"execution_id": execution_id, "status": "terminated"}
+
+
+# ============ Interaction Routes ============
+
+@router.get("/interactions/pending")
+async def list_pending_interactions(
+    target: str | None = None,
+    limit: int = 20,
+) -> list[dict]:
+    """列出待处理的交互请求"""
+    manager = get_interaction_manager()
+    requests = manager.get_pending_interactions(target=target, limit=limit)
+    return [r.model_dump() for r in requests]
+
+
+@router.get("/interactions/history")
+async def get_interaction_history(
+    execution_id: str | None = None,
+    limit: int = 100,
+) -> list[dict]:
+    """获取交互历史"""
+    manager = get_interaction_manager()
+    history = manager.get_interaction_history(execution_id=execution_id, limit=limit)
+    return [r.model_dump() for r in history]
+
+
+@router.post("/interactions/{request_id}/respond")
+async def respond_to_interaction(
+    request_id: str,
+    response: InteractionResponse,
+) -> dict:
+    """响应一个交互请求"""
+    manager = get_interaction_manager()
+    
+    # 确保 request_id 匹配
+    response.request_id = request_id
+    
+    success = await manager.submit_response(response)
+    
+    if success:
+        return {"status": "ok", "request_id": request_id}
+    else:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Interaction request {request_id} not found or already responded"
+        )

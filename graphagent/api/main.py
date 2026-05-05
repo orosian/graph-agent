@@ -8,7 +8,8 @@ from typing import Any, AsyncIterator
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from graphagent.api.routes import router, set_executor, set_registry
+from graphagent.api.routes import router, set_executor, set_registry, set_interaction_manager
+from graphagent.interaction.manager import InteractionManager
 from graphagent.events.bus import EventBus
 from graphagent.executor.adapter import DirectExecutor
 from graphagent.executor.engine import GraphExecutor
@@ -26,10 +27,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     executor_adapter = DirectExecutor()
     executor = GraphExecutor(executor_adapter, event_bus)
     push_gateway = PushGateway()
+    interaction_manager = InteractionManager(event_bus=event_bus, push_gateway=push_gateway)
 
     # Register routes with shared instances
     set_registry(registry)
     set_executor(executor)
+    set_interaction_manager(interaction_manager)
 
     # Store in app state for access
     app.state.registry = registry

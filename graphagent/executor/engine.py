@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from graphagent.core.exceptions import ExecutionError, GraphNotFoundError
 from graphagent.core.models import ExecutionStatus, Graph
@@ -13,6 +13,9 @@ from graphagent.events.bus import EventBus
 from graphagent.events.models import ExecutionEvent
 from graphagent.executor.adapter import ExecutorAdapter
 from graphagent.executor.context import ExecutionContext
+
+if TYPE_CHECKING:
+    from graphagent.interaction.manager import InteractionManager
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +33,7 @@ class GraphExecutor:
         self,
         executor_adapter: ExecutorAdapter,
         event_bus: EventBus | None = None,
+        interaction_manager: InteractionManager | None = None,
     ):
         """
         Initialize the graph executor.
@@ -37,9 +41,11 @@ class GraphExecutor:
         Args:
             executor_adapter: Adapter for executing node logic.
             event_bus: Optional event bus for publishing events.
+            interaction_manager: Optional interaction manager for pause/resume interactions.
         """
         self.executor_adapter = executor_adapter
         self.event_bus = event_bus or EventBus()
+        self.interaction_manager = interaction_manager
 
         # Execution tracking
         self._executions: dict[str, ExecutionContext] = {}
@@ -138,6 +144,20 @@ class GraphExecutor:
                     for middleware in self._middleware:
                         state = await middleware(current_node_id, state, context)
 
+                    # Check if interaction is needed (clarification/approval)
+                    if self.interaction_manager:
+                        interaction_needed = self._check_interaction_needed(node, state)
+                        if interaction_needed:
+                            # Pause and request interaction
+                            response = await self._request_node_interaction(node, state, context)
+                            
+                            # Based on response decide whether to continue
+                            if not response.approved:
+                                # Reject/skip
+                                context.node_results[current_node_id] = {"status": "skipped", "reason": response.comment}
+                                current_node_id = await self._get_next_node(graph, current_node_id, context)
+                                continue
+
                     # Execute via adapter
                     result = await self.executor_adapter.execute(
                         node_id=current_node_id,
@@ -198,6 +218,120 @@ class GraphExecutor:
         finally:
             context.completed_at = datetime.utcnow()
             self._tasks.pop(context.execution_id, None)
+
+    def _check_interaction_needed(
+        self,
+        node: AtomicNode | DynamicNode | SubgraphNode,
+        state: dict[str, Any],
+    ) -> bool:
+        """
+        Check if a node requires interaction (clarification/approval).
+
+        Args:
+            node: The node to check
+            state: Current execution state
+
+        Returns:
+            True if interaction is needed, False otherwise
+        """
+        # Check node metadata for interaction requirement
+        metadata = getattr(node, "metadata", {}) or {}
+
+        # Check if node explicitly requires approval
+        if metadata.get("require_approval", False):
+            return True
+
+        # Check if node requires confirmation for high-risk operations
+        high_risk_actions = metadata.get("high_risk_actions", [])
+        if high_risk_actions:
+            return True
+
+        # Check if node has interactive flag
+        if metadata.get("interactive", False):
+            return True
+
+        # Check for nodes that modify state in dangerous ways
+        dangerous_operations = ["delete", "terminate", "kill", "drop", "truncate"]
+        node_id_lower = node.id.lower()
+        if any(op in node_id_lower for op in dangerous_operations):
+            return True
+
+        return False
+
+    async def _request_node_interaction(
+        self,
+        node: AtomicNode | DynamicNode | SubgraphNode,
+        state: dict[str, Any],
+        context: ExecutionContext,
+    ) -> InteractionResponse:
+        """
+        Request interaction for a node before execution.
+
+        Args:
+            node: The node requiring interaction
+            state: Current execution state
+            context: Execution context
+
+        Returns:
+            InteractionResponse from the handler
+        """
+        from graphagent.interaction.models import InteractionType
+
+        # Determine interaction type based on node metadata
+        metadata = getattr(node, "metadata", {}) or {}
+        high_risk = metadata.get("high_risk_actions", [])
+
+        if high_risk:
+            interaction_type = InteractionType.PERMISSION_REQUEST
+            content = f"节点 '{node.id}' 请求执行以下高风险操作：\n" + "\n".join(f"- {action}" for action in high_risk)
+        else:
+            interaction_type = InteractionType.CONFIRMATION_REQUEST
+            content = f"节点 '{node.id}' 请求执行操作。\n描述：{getattr(node, 'description', '无') or '无'}"
+
+        # Build context with current state
+        interaction_context = {
+            "node_id": node.id,
+            "node_name": getattr(node, "name", node.id),
+            "node_type": getattr(node, "node_type", None),
+            "current_state": state,
+            "metadata": metadata,
+        }
+
+        # Publish interaction started event
+        context.status = ExecutionStatus.WAITING_APPROVAL
+        await self._publish_event(
+            context.execution_id,
+            "interaction_started",
+            node_id=node.id,
+            data={
+                "interaction_type": interaction_type.value,
+                "content": content,
+            },
+        )
+
+        # Request interaction
+        response = await self.interaction_manager.request_interaction(
+            execution_id=context.execution_id,
+            node_id=node.id,
+            request_type=interaction_type,
+            content=content,
+            context=interaction_context,
+            priority=metadata.get("priority", "normal"),
+        )
+
+        # Publish interaction completed event
+        context.status = ExecutionStatus.RUNNING
+        await self._publish_event(
+            context.execution_id,
+            "interaction_completed",
+            node_id=node.id,
+            data={
+                "approved": response.approved,
+                "handled_by": response.handled_by,
+            },
+        )
+
+        return response
 
     async def _get_next_node(
         self, graph: Graph, current_node_id: str, context: ExecutionContext

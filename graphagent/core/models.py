@@ -158,6 +158,12 @@ class ExecutionStatus(str, Enum):
 
     PENDING = "pending"
     RUNNING = "running"
+
+    # 交互状态
+    WAITING_CLARIFICATION = "waiting_clarification"
+    WAITING_APPROVAL = "waiting_approval"
+    WAITING_RESPONSE = "waiting_response"
+
     PAUSED = "paused"
     COMPLETED = "completed"
     FAILED = "failed"

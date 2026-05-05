@@ -4,10 +4,23 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from graphagent.core.models import ExecutionStatus, Graph
+
+
+@dataclass
+class InteractionRecord:
+    """交互记录"""
+    request_id: str
+    request_type: str
+    node_id: str
+    content: str
+    response_approved: bool
+    response_answer: str | None
+    handled_by: str
+    latency_ms: int
 
 
 @dataclass
@@ -30,6 +43,10 @@ class ExecutionContext:
     error: str | None = None
     current_node: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+
+    # 新增交互相关字段
+    current_interaction: str | None = None  # 当前交互请求 ID
+    interaction_history: list[InteractionRecord] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert context to dictionary."""

@@ -66,6 +66,59 @@ class FeishuAdapter:
             logger.error(f"Feishu push failed: {e}")
             return False
 
+    async def push_interaction_request(self, request) -> dict[str, Any]:
+        """Push interaction request to Feishu."""
+        try:
+            card = self._build_interaction_card(request)
+            return await self.push(card)
+        except Exception as e:
+            logger.error(f"Feishu push interaction failed: {e}")
+            return {"success": False, "error": str(e)}
+
+    def _build_interaction_card(self, request) -> dict[str, Any]:
+        """Build Feishu interactive card for interaction request."""
+        from graphagent.interaction.models import InteractionType
+
+        type_configs = {
+            InteractionType.CLARIFICATION_QUESTION: ("💬 需要澄清", "blue"),
+            InteractionType.CHOICE_REQUEST: ("❓ 请做选择", "blue"),
+            InteractionType.CONFIRM_UNDERSTANDING: ("🤔 请确认", "blue"),
+            InteractionType.PERMISSION_REQUEST: ("🔔 需要审批", "red"),
+            InteractionType.CONFIRMATION_REQUEST: ("⚠️ 请确认", "yellow"),
+            InteractionType.VALIDATION_REQUEST: ("✓ 请验证", "yellow"),
+        }
+
+        title, color = type_configs.get(request.type, ("📋 交互请求", "grey"))
+
+        elements = [
+            {"tag": "div", "text": {"tag": "lark_md", "content": f"**执行**: `{request.execution_id}`"}},
+            {"tag": "div", "text": {"tag": "lark_md", "content": f"**节点**: `{request.node_id}`"}},
+            {"tag": "hr"},
+            {"tag": "div", "text": {"tag": "lark_md", "content": request.content}},
+        ]
+
+        if request.options:
+            options_text = "\n".join(f"{i}. {opt}" for i, opt in enumerate(request.options, 1))
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**选项**:\n{options_text}"}})
+
+        elements.append({"tag": "hr"})
+
+        if request.options:
+            actions = [
+                {"tag": "button", "text": {"tag": "plain_text", "content": opt}, "type": "primary" if i == 0 else "default", "value": {"option": opt}}
+                for i, opt in enumerate(request.options[:4])
+            ]
+        else:
+            actions = [
+                {"tag": "button", "text": {"tag": "plain_text", "content": "✅ 批准"}, "type": "primary", "value": {"action": "approve"}},
+                {"tag": "button", "text": {"tag": "plain_text", "content": "❌ 拒绝"}, "type": "danger", "value": {"action": "reject"}},
+            ]
+
+        elements.append({"tag": "action", "actions": actions})
+        elements.append({"tag": "note", "elements": [{"tag": "plain_text", "content": f"请求ID: {request.request_id}"}]})
+
+        return {"msg_type": "interactive", "card": {"header": {"title": {"tag": "plain_text", "content": title}, "template": color}, "elements": elements}}
+
     def _format_message(self, event: ExecutionEvent) -> dict[str, Any]:
         """Format an execution event as a Feishu message."""
         # Feishu webhook message format
