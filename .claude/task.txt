@@ -1,0 +1,16 @@
+实现以下三个任务：
+
+1. 创建 graphs/ 目录和 software_development.py，实现标准开发流程 Graph：
+   - 节点：clarify（需求澄清）→ develop（开发）→ unit_test（单元测试）→ e2e_test（E2E测试）→ acceptance（验收）
+   - 条件边：测试失败时循环回修复节点 fix_from_unit / fix_from_e2e
+   - 参考 docs/IMPLEMENTATION_PLAN.md
+
+2. 在 executor/adapters/ 下创建 claude_code.py，实现 ClaudeCodeAdapter：
+   - 通过 subprocess 调用 claude --print 执行代码任务
+   - 返回执行结果
+
+3. 在 registry/store.py 中添加 match_template 方法：
+   - 根据用户输入匹配最合适的 Graph 模板
+   - 使用简单关键词匹配：开发→software_development，研究→research
+
+先读取项目现有代码了解结构，然后实现。完成后汇报。

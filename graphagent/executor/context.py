@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
@@ -62,6 +62,7 @@ class ExecutionContext:
             "error": self.error,
             "current_node": self.current_node,
             "metadata": self.metadata,
+            "interaction_history": [asdict(record) for record in self.interaction_history],
         }
 
     @property

@@ -1,0 +1,166 @@
+测试驱动开发（TDD）实现 TestAgentAdapter 和 VerificationAdapter。
+
+## TDD 流程
+1. 先写测试（RED）
+2. 运行测试确认失败
+3. 实现代码（GREEN）
+4. 运行测试确认通过
+5. 重构
+
+## 任务
+
+### 1. 实现 TestAgentAdapter
+
+**位置**: `graphagent/executor/adapters/test_agent.py`
+
+**测试文件**: `tests/test_test_agent_adapter.py`（新建）
+
+**TestAgentAdapter 功能**:
+- 运行测试命令（如 pytest、npm test 等）
+- 解析测试输出，判断是否通过
+- 返回测试结果（passed/failed + 失败信息）
+
+**测试用例**:
+```python
+# tests/test_test_agent_adapter.py
+import pytest
+from graphagent.executor.adapters.test_agent import TestAgentAdapter
+
+class TestTestAgentAdapter:
+    def test_adapter_initialization(self):
+        adapter = TestAgentAdapter()
+        assert adapter is not None
+
+    def test_validate_returns_true_for_test_agent(self):
+        adapter = TestAgentAdapter()
+        assert await adapter.validate("test_agent") == True
+        assert await adapter.validate("other") == False
+
+    @pytest.mark.asyncio
+    async def test_execute_runs_pytest(self):
+        adapter = TestAgentAdapter()
+        result = await adapter.execute(
+            node_id="unit_test",
+            executor_type="test_agent",
+            inputs={"command": "pytest tests/test_models.py -v", "test_type": "pytest"},
+            context=None
+        )
+        assert result["status"] == "completed"
+        assert "passed" in result["result"] or "failed" in result["result"]
+        assert "test_passed" in result  # 布尔值
+
+    @pytest.mark.asyncio
+    async def test_execute_handles_failure(self):
+        adapter = TestAgentAdapter()
+        result = await adapter.execute(
+            node_id="unit_test",
+            executor_type="test_agent",
+            inputs={"command": "exit 1", "test_type": "bash"},
+            context=None
+        )
+        assert result["status"] == "failed"
+        assert result["test_passed"] == False
+
+    @pytest.mark.asyncio
+    async def test_execute_missing_command(self):
+        adapter = TestAgentAdapter()
+        with pytest.raises(AdapterError):
+            await adapter.execute(
+                node_id="unit_test",
+                executor_type="test_agent",
+                inputs={},
+                context=None
+            )
+```
+
+### 2. 实现 VerificationAdapter
+
+**位置**: `graphagent/executor/adapters/verification.py`
+
+**测试文件**: `tests/test_verification_adapter.py`（新建）
+
+**VerificationAdapter 功能**:
+- 验收节点，独立验证功能是否满足标准
+- 支持检查文件存在性、代码质量、测试覆盖率等
+- 返回验收结果（passed/failed + 详细报告）
+
+**测试用例**:
+```python
+# tests/test_verification_adapter.py
+import pytest
+from graphagent.executor.adapters.verification import VerificationAdapter
+
+class TestVerificationAdapter:
+    def test_adapter_initialization(self):
+        adapter = VerificationAdapter()
+        assert adapter is not None
+
+    def test_validate_returns_true_for_verification(self):
+        adapter = VerificationAdapter()
+        assert await adapter.validate("verification") == True
+
+    @pytest.mark.asyncio
+    async def test_execute_verifies_criteria(self):
+        adapter = VerificationAdapter()
+        result = await adapter.execute(
+            node_id="acceptance",
+            executor_type="verification",
+            inputs={
+                "criteria": ["功能正常", "无严重bug"],
+                "workspace": "/root/projects/graphagent"
+            },
+            context=None
+        )
+        assert result["status"] == "completed"
+        assert "verification_result" in result
+        assert "test_passed" in result
+
+    @pytest.mark.asyncio
+    async def test_verification_failure(self):
+        adapter = VerificationAdapter()
+        result = await adapter.execute(
+            node_id="acceptance",
+            executor_type="verification",
+            inputs={
+                "criteria": ["不存在的验收项 xyz123"],
+                "workspace": "/root/projects/graphagent"
+            },
+            context=None
+        )
+        assert result["test_passed"] == False
+        assert "failed_criteria" in result
+
+    @pytest.mark.asyncio
+    async def test_execute_missing_criteria(self):
+        adapter = VerificationAdapter()
+        with pytest.raises(AdapterError):
+            await adapter.execute(
+                node_id="acceptance",
+                executor_type="verification",
+                inputs={},
+                context=None
+            )
+```
+
+### 3. 更新 adapters/__init__.py
+
+```python
+"""Executor adapter implementations."""
+
+from graphagent.executor.adapters.claude_code import ClaudeCodeAdapter
+from graphagent.executor.adapters.test_agent import TestAgentAdapter
+from graphagent.executor.adapters.verification import VerificationAdapter
+
+__all__ = ["ClaudeCodeAdapter", "TestAgentAdapter", "VerificationAdapter"]
+```
+
+## 验收标准
+- 6个 TestAgentAdapter 测试全部通过
+- 5个 VerificationAdapter 测试全部通过
+- 两个适配器都能正常工作
+
+## 注意
+- 使用 subprocess 运行命令
+- TestAgentAdapter: 解析 pytest/npm test 等输出
+- VerificationAdapter: 检查文件、代码质量等验收标准
+- 都需要处理 FileNotFoundError 等异常

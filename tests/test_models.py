@@ -8,12 +8,12 @@ from graphagent.core.models import (
     DynamicNode,
     Edge,
     EdgeCondition,
-    ExecutionEvent,
     ExecutionStatus,
     Graph,
     NodeType,
     SubgraphNode,
 )
+from graphagent.events.models import ExecutionEvent
 from graphagent.core.exceptions import GraphValidationError
 
 
@@ -212,14 +212,15 @@ class TestExecutionEvent:
         assert event.event_id is not None
 
     def test_execution_event_to_dict(self):
-        """Test converting event to dictionary (Pydantic v2 uses model_dump)."""
+        """Test converting event to dictionary (dataclass uses asdict)."""
+        from dataclasses import asdict
         event = ExecutionEvent(
             execution_id="exec1",
             event_type="node_completed",
             node_id="node1",
             data={"result": "success"},
         )
-        d = event.model_dump()
+        d = asdict(event)
         assert d["execution_id"] == "exec1"
         assert d["event_type"] == "node_completed"
         assert d["data"]["result"] == "success"

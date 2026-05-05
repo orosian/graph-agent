@@ -1,0 +1,54 @@
+# Feishu 飞书推送模板 - 执行失败
+event_type: graph_failed
+platform: feishu
+template: |
+  ## ❌ 执行失败
+
+  **执行ID**: {execution_id}
+  **Graph**: {graph_name}
+  **失败节点**: {failed_node}
+  **失败时间**: {timestamp}
+
+  ### 错误信息
+  ```
+  {error_message}
+  ```
+
+  ### 执行历史
+  {history_summary}
+
+card_template:
+  config:
+    wide_screen_mode: true
+  elements:
+    - tag: markdown
+      content: "## ❌ 执行失败"
+    - tag: note
+      elements:
+        - tag: plain_text
+          text: "需要人工介入"
+    - tag: hr
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**执行ID**: {execution_id}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**Graph**: {graph_name}"
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**失败节点**: {failed_node}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**时间**: {timestamp}"
+    - tag: hr
+    - tag: markdown
+      content: "### 错误信息\n```\n{error_message}\n```"
+    - tag: hr
+    - tag: markdown
+      content: "### 执行历史\n{history_summary}"

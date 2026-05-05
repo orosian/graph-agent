@@ -168,21 +168,3 @@ class ExecutionStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
     TERMINATED = "terminated"
-
-
-class ExecutionEvent(BaseModel):
-    """Represents an execution event."""
-
-    event_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    execution_id: str = Field(..., description="ID of the execution")
-    event_type: str = Field(..., description="Type of the event")
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    node_id: str | None = Field(None, description="Related node ID if applicable")
-    data: dict[str, Any] = Field(default_factory=dict, description="Event payload")
-    error: str | None = Field(None, description="Error message if applicable")
-
-    model_config = ConfigDict(
-        json_encoders={
-            datetime: lambda v: v.isoformat(),
-        }
-    )

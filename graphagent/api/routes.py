@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
@@ -132,6 +133,72 @@ async def get_graph(graph_id: str) -> Graph:
 
     try:
         return _registry.load(graph_id)
+    except GraphNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Graph with ID '{graph_id}' not found",
+        )
+
+
+@router.put("/graphs/{graph_id}", response_model=Graph)
+async def update_graph(graph_id: str, request: GraphSaveRequest) -> Graph:
+    """
+    Update an existing graph in the registry.
+
+    Args:
+        graph_id: The ID of the graph to update.
+        request: The updated graph data.
+    """
+    if _registry is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Registry not initialized",
+        )
+
+    try:
+        # Verify the graph exists first
+        _registry.load(graph_id)
+    except GraphNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Graph with ID '{graph_id}' not found",
+        )
+
+    try:
+        # Update the graph (the graph_id in URL takes precedence)
+        graph = request.graph
+        graph.id = graph_id
+        return _registry.save(graph)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e),
+        )
+
+
+@router.delete("/graphs/{graph_id}", status_code=status.HTTP_200_OK)
+async def delete_graph(graph_id: str) -> dict[str, Any]:
+    """
+    Delete a graph from the registry.
+
+    Args:
+        graph_id: The ID of the graph to delete.
+    """
+    if _registry is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Registry not initialized",
+        )
+
+    try:
+        success = _registry.delete(graph_id)
+        if success:
+            return {"id": graph_id, "message": f"Graph with ID '{graph_id}' deleted successfully"}
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Failed to delete graph with ID '{graph_id}'",
+            )
     except GraphNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -302,7 +369,7 @@ async def list_pending_interactions(
     """列出待处理的交互请求"""
     manager = get_interaction_manager()
     requests = manager.get_pending_interactions(target=target, limit=limit)
-    return [r.model_dump() for r in requests]
+    return [asdict(r) for r in requests]
 
 
 @router.get("/interactions/history")
@@ -313,7 +380,7 @@ async def get_interaction_history(
     """获取交互历史"""
     manager = get_interaction_manager()
     history = manager.get_interaction_history(execution_id=execution_id, limit=limit)
-    return [r.model_dump() for r in history]
+    return [asdict(r) for r in history]
 
 
 @router.post("/interactions/{request_id}/respond")

@@ -1,0 +1,91 @@
+# Human-in-the-Loop Approval Workflow Integration
+
+## 目标
+在 GraphAgent 的 software_development workflow 中集成 InteractionManager 的审批功能。
+
+## 当前状态分析
+
+### 已有基础设施
+1. **LangGraphEngine** (`executor/langgraph_engine.py`):
+   - `_check_and_handle_interrupt()` 方法检查节点是否需要审批
+   - `_request_node_interaction()` 调用 InteractionManager
+   - 支持通过 node.metadata 配置审批
+
+2. **InteractionManager** (`interaction/manager.py`):
+   - `request_interaction()` 核心方法
+   - 支持路由到人类或其他AI Agent
+   - Future-based 异步响应机制
+
+3. **software_development Graph** (`graphs/software_development.py`):
+   - 固定流程: clarify -> develop -> unit_test -> e2e_test -> acceptance
+   - 无审批节点
+
+### 缺失部分
+1. software_development graph 中没有配置 `require_approval: true` 的节点
+2. InteractionManager 与 LangGraphEngine 的集成未完全测试
+3. 没有专门的 approval 节点类型
+
+## 实现方案
+
+### 方案：在关键节点添加审批 metadata
+
+修改 `software_development.py`，在以下节点添加 metadata:
+```python
+AtomicNode(
+    id="develop",
+    name="开发",
+    executor="claude_code",
+    prompt="实现功能: {task}",
+    metadata={
+        "require_approval": True,  # 开发前审批
+        "high_risk_actions": ["file_write", "git_commit"],
+        "priority": "high",
+    },
+),
+```
+
+### 需要完成的任务
+
+1. **修改 software_development.py**:
+   - 在 develop 节点添加 `require_approval: True`
+   - 在 acceptance 节点添加 `require_approval: True`  
+   - 添加描述性 metadata
+
+2. **验证 InteractionManager 集成**:
+   - 检查 LangGraphEngine 正确传递 execution_id
+   - 确认 response.approved 正确处理
+
+3. **测试流程**:
+   - clarify (LLM澄清需求)
+   - develop (Claude Code开发，暂停等待审批)
+   - unit_test (测试节点)
+   - e2e_test (E2E测试)
+   - acceptance (验收，暂停等待审批)
+
+## 技术细节
+
+### 审批流程
+```
+Node 开始执行
+    ↓
+_check_and_handle_interrupt() 检查 metadata.require_approval
+    ↓ (需要审批)
+context.status = WAITING_APPROVAL
+    ↓
+InteractionManager.request_interaction() 
+    ↓ (推送消息给用户，等待响应)
+用户通过 Feishu/CLI 响应
+    ↓
+response.approved == True → 继续执行
+response.approved == False → 跳过节点，返回 interrupt signal
+```
+
+### 关键代码路径
+1. `LangGraphExecutor._execute_atomic_node()` 第 318-321 行
+2. `LangGraphExecutor._check_and_handle_interrupt()` 第 582-631 行
+3. `InteractionManager.request_interaction()` 第 142-256 行
+
+## 预期结果
+- develop 和 acceptance 节点执行时会自动暂停
+- 用户会收到 Feishu 推送的审批请求
+- 用户响应后，流程继续或终止

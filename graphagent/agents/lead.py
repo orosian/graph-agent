@@ -81,11 +81,24 @@ class LeadAgent:
                     round_num,
                 )
                 
-                # 更新上下文
-                clarification_context.update(response.get("clarifications", {}))
+                # 从响应中提取澄清内容
+                if response.answer:
+                    # 简单的键值解析：假设格式为 "key: value" 或 "- key: value"
+                    for line in response.answer.split('\n'):
+                        line = line.strip()
+                        if ':' in line:
+                            key, value = line.split(':', 1)
+                            clarification_context[key.strip()] = value.strip()
+                        elif line.startswith('-'):
+                            parts = line[1:].strip().split(':', 1)
+                            if len(parts) == 2:
+                                clarification_context[parts[0].strip()] = parts[1].strip()
                 
-                # 检查是否还有问题
-                questions = response.get("remaining_questions", [])
+                # 检查是否还有问题 - 继续澄清直到达到最大轮数
+                # 如果用户回答了，认为澄清完成
+                if response.answer and response.answer.strip():
+                    # 用户已回答，认为澄清完成
+                    break
                 
                 if not questions:
                     break

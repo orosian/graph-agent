@@ -18,7 +18,9 @@ EVENT_TYPES = [
     "node_started",
     "node_completed",
     "node_failed",
+    "node_retried",      # 新增
     "edge_routed",
+    "state_updated",     # 新增
 ]
 
 

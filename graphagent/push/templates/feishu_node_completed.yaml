@@ -1,0 +1,43 @@
+# Feishu 飞书推送模板 - 节点执行完成
+event_type: node_completed
+platform: feishu
+template: |
+  ## ✅ 节点执行完成
+
+  **执行ID**: {execution_id}
+  **节点ID**: {node_id}
+  **节点名称**: {node_name}
+  **执行时长**: {duration_ms}ms
+  **完成时间**: {timestamp}
+
+  ### 输出结果
+  {output_summary}
+
+card_template:
+  config:
+    wide_screen_mode: true
+  elements:
+    - tag: markdown
+      content: "## ✅ 节点执行完成"
+    - tag: hr
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**执行ID**: {execution_id}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**节点**: {node_id}"
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**执行时长**: {duration_ms}ms"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**时间**: {timestamp}"
+    - tag: hr
+    - tag: markdown
+      content: "### 输出结果\n{output_summary}"

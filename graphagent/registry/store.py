@@ -187,6 +187,48 @@ class GraphRegistry:
                 continue
         return graphs
 
+    # Keyword mapping for template matching
+    _KEYWORD_MAP: dict[str, list[str]] = {
+        "software_development": ["开发", "develop", "实现", "implement", "功能", "feature", "编码", "code"],
+        "research": ["研究", "research", "分析", "analyze", "调研", "investigate", "报告", "report"],
+        "code_review": ["审查", "review", "代码审查", "code review", "评审", "audit"],
+    }
+
+    def match_template(self, user_input: str) -> Graph | None:
+        """
+        Match user input to the most appropriate graph template.
+
+        Uses keyword matching: each template has a set of keywords,
+        and the template with the most keyword hits wins.
+
+        Args:
+            user_input: User's natural language input.
+
+        Returns:
+            The best-matching Graph, or None if no match.
+        """
+        if not user_input:
+            return None
+
+        input_lower = user_input.lower()
+
+        best_match: str | None = None
+        best_score = 0
+
+        for template_id, keywords in self._KEYWORD_MAP.items():
+            score = sum(1 for kw in keywords if kw in input_lower)
+            if score > best_score:
+                best_score = score
+                best_match = template_id
+
+        if best_match is None:
+            return None
+
+        try:
+            return self.load(best_match)
+        except GraphNotFoundError:
+            return None
+
     def delete(self, graph_id: str) -> bool:
         """
         Delete a graph from the registry.

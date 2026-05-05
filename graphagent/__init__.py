@@ -8,7 +8,6 @@ from graphagent.core.models import (
     DynamicNode,
     SubgraphNode,
     ExecutionStatus,
-    ExecutionEvent,
 )
 from graphagent.core.exceptions import (
     GraphNotFoundError,
@@ -16,8 +15,9 @@ from graphagent.core.exceptions import (
     GraphValidationError,
     ExecutionError,
 )
+from graphagent.events.models import ExecutionEvent
 from graphagent.registry.store import GraphRegistry
-from graphagent.executor.engine import GraphExecutor
+from graphagent.executor.langgraph_engine import LangGraphExecutor
 from graphagent.events.bus import EventBus
 from graphagent.push.gateway import PushGateway
 
@@ -32,16 +32,18 @@ __all__ = [
     "DynamicNode",
     "SubgraphNode",
     "ExecutionStatus",
-    "ExecutionEvent",
     # Exceptions
     "GraphNotFoundError",
     "NodeNotFoundError",
     "GraphValidationError",
     "ExecutionError",
+    # Events
+    "ExecutionEvent",
     # Registry
     "GraphRegistry",
     # Executor
-    "GraphExecutor",
+    "LangGraphExecutor",
+    "GraphExecutor",  # Alias for backward compatibility
     # Events
     "EventBus",
     # Push

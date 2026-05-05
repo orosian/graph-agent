@@ -10,9 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from graphagent.api.routes import router, set_executor, set_registry, set_interaction_manager
 from graphagent.interaction.manager import InteractionManager
+from graphagent.interaction.adapters.hermes import HermesAgentAdapter
 from graphagent.events.bus import EventBus
 from graphagent.executor.adapter import DirectExecutor
-from graphagent.executor.engine import GraphExecutor
+from graphagent.executor.langgraph_engine import LangGraphExecutor
 from graphagent.push.adapters.feishu import FeishuAdapter
 from graphagent.push.gateway import PushGateway
 from graphagent.registry.store import GraphRegistry
@@ -25,9 +26,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     registry = GraphRegistry()
     event_bus = EventBus()
     executor_adapter = DirectExecutor()
-    executor = GraphExecutor(executor_adapter, event_bus)
     push_gateway = PushGateway()
     interaction_manager = InteractionManager(event_bus=event_bus, push_gateway=push_gateway)
+    hermes_adapter = HermesAgentAdapter(api_url="http://localhost:8080")
+    interaction_manager.register_agent(hermes_adapter)
+    executor = LangGraphExecutor(executor_adapter, event_bus, interaction_manager)
 
     # Register routes with shared instances
     set_registry(registry)

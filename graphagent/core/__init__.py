@@ -8,7 +8,6 @@ from graphagent.core.models import (
     DynamicNode,
     SubgraphNode,
     ExecutionStatus,
-    ExecutionEvent,
 )
 from graphagent.core.exceptions import (
     GraphNotFoundError,
@@ -25,7 +24,6 @@ __all__ = [
     "DynamicNode",
     "SubgraphNode",
     "ExecutionStatus",
-    "ExecutionEvent",
     "GraphNotFoundError",
     "NodeNotFoundError",
     "GraphValidationError",

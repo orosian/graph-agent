@@ -1,0 +1,41 @@
+# Feishu 飞书推送模板 - 节点开始执行
+event_type: node_started
+platform: feishu
+template: |
+  ## 📍 节点开始执行
+
+  **执行ID**: {execution_id}
+  **节点ID**: {node_id}
+  **节点名称**: {node_name}
+  **开始时间**: {timestamp}
+
+  {additional_info}
+
+card_template:
+  config:
+    wide_screen_mode: true
+  elements:
+    - tag: markdown
+      content: "## 📍 节点开始执行"
+    - tag: hr
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**执行ID**: {execution_id}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**节点**: {node_id}"
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**节点名称**: {node_name}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**时间**: {timestamp}"
+    - tag: hr
+    - tag: markdown
+      content: "{additional_info}"

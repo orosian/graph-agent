@@ -1,0 +1,44 @@
+# Feishu 飞书推送模板 - 执行完成
+event_type: graph_completed
+platform: feishu
+template: |
+  ## 🎉 执行完成
+
+  **执行ID**: {execution_id}
+  **Graph**: {graph_name}
+  **总时长**: {total_duration_ms}ms
+  **完成时间**: {timestamp}
+
+  ### 执行摘要
+  - 总节点数: {total_nodes}
+  - 成功节点: {completed_nodes}
+  - 失败节点: {failed_nodes}
+
+card_template:
+  config:
+    wide_screen_mode: true
+  elements:
+    - tag: markdown
+      content: "## 🎉 执行完成"
+    - tag: hr
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**执行ID**: {execution_id}"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**Graph**: {graph_name}"
+    - fields:
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**总时长**: {total_duration_ms}ms"
+        - is_short: true
+          text:
+            tag: plain_text
+            text: "**时间**: {timestamp}"
+    - tag: hr
+    - tag: markdown
+      content: "### 执行摘要\n- 总节点数: {total_nodes}\n- 成功节点: {completed_nodes}\n- 失败节点: {failed_nodes}"
