@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import uuid
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Callable, Generic, TypeVar
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class NodeType(str, Enum):
@@ -55,7 +55,7 @@ class Node(BaseModel, ABC):
 class AtomicNode(Node):
     """Atomic node that executes a single agent call."""
 
-    node_type: NodeType = Field(default=NodeType.ATOMIC, literal=NodeType.ATOMIC)
+    node_type: NodeType = Field(default=NodeType.ATOMIC)
     executor: str = Field(default="direct", description="Executor adapter to use")
     prompt: str | None = Field(None, description="Prompt template for the node")
     input_mapping: dict[str, str] = Field(
@@ -74,7 +74,7 @@ class AtomicNode(Node):
 class DynamicNode(Node):
     """Dynamic node that generates LLM-generated subgraph."""
 
-    node_type: NodeType = Field(default=NodeType.DYNAMIC, literal=NodeType.DYNAMIC)
+    node_type: NodeType = Field(default=NodeType.DYNAMIC)
     prompt: str = Field(..., description="Prompt for subgraph generation")
     max_nodes: int = Field(default=10, ge=1, le=100, description="Maximum nodes in generated subgraph")
     llm_config: dict[str, Any] = Field(default_factory=dict, description="LLM configuration")
@@ -88,7 +88,7 @@ class DynamicNode(Node):
 class SubgraphNode(Node):
     """Subgraph node that references another Graph."""
 
-    node_type: NodeType = Field(default=NodeType.SUBGRAPH, literal=NodeType.SUBGRAPH)
+    node_type: NodeType = Field(default=NodeType.SUBGRAPH)
     graph_id: str = Field(..., description="ID of the referenced graph")
     input_mapping: dict[str, str] = Field(
         default_factory=dict, description="Mapping from parent state to subgraph inputs"
@@ -134,8 +134,8 @@ class Graph(BaseModel):
     )
     edges: list[Edge] = Field(default_factory=list, description="List of edges in the graph")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     def get_node(self, node_id: str) -> AtomicNode | DynamicNode | SubgraphNode | None:
         """Get a node by its ID."""
@@ -170,14 +170,13 @@ class ExecutionEvent(BaseModel):
     event_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     execution_id: str = Field(..., description="ID of the execution")
     event_type: str = Field(..., description="Type of the event")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     node_id: str | None = Field(None, description="Related node ID if applicable")
     data: dict[str, Any] = Field(default_factory=dict, description="Event payload")
     error: str | None = Field(None, description="Error message if applicable")
 
-    class Config:
-        """Pydantic configuration."""
-
-        json_encoders = {
+    model_config = ConfigDict(
+        json_encoders={
             datetime: lambda v: v.isoformat(),
         }
+    )

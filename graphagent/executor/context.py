@@ -28,6 +28,7 @@ class ExecutionContext:
     started_at: datetime | None = None
     completed_at: datetime | None = None
     error: str | None = None
+    current_node: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -42,6 +43,7 @@ class ExecutionContext:
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "error": self.error,
+            "current_node": self.current_node,
             "metadata": self.metadata,
         }
 

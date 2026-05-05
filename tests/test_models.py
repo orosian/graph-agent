@@ -212,14 +212,14 @@ class TestExecutionEvent:
         assert event.event_id is not None
 
     def test_execution_event_to_dict(self):
-        """Test converting event to dictionary."""
+        """Test converting event to dictionary (Pydantic v2 uses model_dump)."""
         event = ExecutionEvent(
             execution_id="exec1",
             event_type="node_completed",
             node_id="node1",
             data={"result": "success"},
         )
-        d = event.to_dict()
+        d = event.model_dump()
         assert d["execution_id"] == "exec1"
         assert d["event_type"] == "node_completed"
         assert d["data"]["result"] == "success"

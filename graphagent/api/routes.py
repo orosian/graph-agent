@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel
 
 from graphagent.core.exceptions import GraphNotFoundError, GraphValidationError
 from graphagent.core.models import Graph
@@ -67,10 +68,6 @@ class ExecutionStatusResponse(BaseModel):
     error: str | None = None
     started_at: str | None = None
     completed_at: str | None = None
-
-
-# Import BaseModel for Pydantic models
-from pydantic import BaseModel
 
 
 @router.post("/graphs", response_model=GraphSaveResponse, status_code=status.HTTP_201_CREATED)

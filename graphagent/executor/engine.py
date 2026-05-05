@@ -231,6 +231,10 @@ class GraphExecutor:
                 result = field_value > cond.value
             elif cond.operator == "lt":
                 result = field_value < cond.value
+            elif cond.operator == "gte":
+                result = field_value >= cond.value
+            elif cond.operator == "lte":
+                result = field_value <= cond.value
             elif cond.operator == "in":
                 result = field_value in cond.value
             elif cond.operator == "not_in":

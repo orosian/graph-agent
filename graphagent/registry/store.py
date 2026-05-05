@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -88,7 +88,7 @@ class GraphRegistry:
         """
         try:
             # Update timestamps
-            graph.updated_at = datetime.utcnow()
+            graph.updated_at = datetime.now(timezone.utc)
 
             # Save to file
             file_path = self._get_file_path(graph.id)
